@@ -1,0 +1,28 @@
+{
+  "name": "curbcut",
+  "version": "1.0.0",
+  "description": "CurbCut: accessibility from Jira story to conformance report (WCAG 2.2 AA). Forge app for Jira with a Rovo agent.",
+  "main": "index.js",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "test": "tsx --test test/*.test.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "check": "npm run typecheck && npm test && node scripts/validate-manifest.cjs && npm run harness",
+    "harness": "node scripts/harness.mjs"
+  },
+  "dependencies": {
+    "@forge/api": "^8.6.0",
+    "@forge/bridge": "^7.5.0",
+    "@forge/kvs": "^2.1.4",
+    "@forge/react": "^12.6.1",
+    "@forge/resolver": "^2.0.2",
+    "react": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/react": "^18.3.12",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

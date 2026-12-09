@@ -1,0 +1,233 @@
+modules:
+  jira:issuePanel:
+    - key: curbcut-issue-panel
+      resource: issue-panel
+      resolver:
+        function: resolver
+      render: native
+      title: Accessibility (CurbCut)
+      icon: resource:static;icon.svg
+
+  # The same panel in the work item's right-hand column, so it is always one click
+  # away without adding the panel to each work item first.
+  jira:issueContext:
+    - key: curbcut-issue-context
+      resource: issue-panel
+      resolver:
+        function: resolver
+      render: native
+      title: Accessibility (CurbCut)
+      label: WCAG 2.2 A/AA checks
+      icon: resource:static;icon.svg
+
+  jira:projectPage:
+    - key: curbcut-project-page
+      resource: project-page
+      resolver:
+        function: resolver
+      render: native
+      title: CurbCut accessibility
+      icon: resource:static;icon.svg
+
+  # Indexes CurbCut results so teams can search with JQL, for example
+  # `a11yStatus = gaps` or `a11yFailed > 0`.
+  jira:entityProperty:
+    - key: curbcut-index
+      entityType: issue
+      propertyKey: curbcut
+      values:
+        - path: status
+          type: string
+          searchAlias: a11yStatus
+        - path: gaps
+          type: number
+          searchAlias: a11yGaps
+        - path: failed
+          type: number
+          searchAlias: a11yFailed
+        - path: applicable
+          type: number
+          searchAlias: a11yChecks
+
+  rovo:agent:
+    - key: curbcut-coach
+      name: CurbCut Accessibility Coach
+      description: Turns Jira stories into WCAG 2.2 acceptance criteria and test steps, records test results, and reports how ready a release is for an accessibility conformance report.
+      icon: resource:static;icon.svg
+      prompt: resource:prompts;coach.md
+      conversationStarters:
+        - Which accessibility checks apply to this work item?
+        - Write accessibility acceptance criteria for this story
+        - Is our release ready for an accessibility report?
+        - Explain WCAG 2.5.8 Target Size in plain language
+      actions:
+        - curbcut-analyze-story
+        - curbcut-record-result
+        - curbcut-add-acceptance-criteria
+        - curbcut-release-readiness
+        - curbcut-explain-criterion
+        - curbcut-draft-acr
+
+  # Read-only tools that custom agents in Rovo Studio (and MCP clients, when an
+  # admin enables it) can use to check accessibility requirements before
+  # building UI.
+  rovo:mcp:
+    - key: curbcut-mcp
+      name: CurbCut accessibility checks
+      tools:
+        - curbcut-analyze-story
+        - curbcut-explain-criterion
+        - curbcut-release-readiness
+
+  action:
+    - key: curbcut-analyze-story
+      name: Analyze work item accessibility
+      function: analyze-story-fn
+      actionVerb: GET
+      description: >
+        Analyze a Jira work item for accessibility: does it change UI, which UI patterns, which WCAG 2.2 A/AA criteria apply (with acceptance criterion and test steps), results recorded so far, and extra criteria worth checking.
+      inputs:
+        issueKey:
+          title: Work item key
+          type: string
+          required: false
+          description: Jira work item key such as SHOP-12. Defaults to the work item being viewed.
+    - key: curbcut-record-result
+      name: Record accessibility test result
+      function: record-result-fn
+      actionVerb: UPDATE
+      description: >
+        Record the result (pass, fail, na or clear) of an accessibility check the user performed on a Jira work item. Only use when the user reports the outcome. Failures need a note describing what fails.
+      inputs:
+        issueKey:
+          title: Work item key
+          type: string
+          required: false
+          description: Jira work item key such as SHOP-12. Defaults to the work item being viewed.
+        criterion:
+          title: WCAG criterion
+          type: string
+          required: true
+          description: WCAG 2.2 success criterion number, for example 2.1.1.
+        result:
+          title: Result
+          type: string
+          required: true
+          description: One of pass, fail, na (not applicable) or clear (remove the result).
+        method:
+          title: Test method
+          type: string
+          required: false
+          description: How it was tested, for example Keyboard, Screen reader, Automated scan (axe), Contrast checker.
+        note:
+          title: Note
+          type: string
+          required: false
+          description: Short evidence note. Required for failures, for example "Calendar grid ignores arrow keys".
+    - key: curbcut-add-acceptance-criteria
+      name: Add accessibility acceptance criteria
+      function: add-acceptance-fn
+      actionVerb: UPDATE
+      description: >
+        Add or refresh an "Accessibility acceptance criteria" section in the work item description listing the WCAG 2.2 criteria that apply. Only use when the user asks to add them.
+      inputs:
+        issueKey:
+          title: Work item key
+          type: string
+          required: false
+          description: Jira work item key such as SHOP-12. Defaults to the work item being viewed.
+    - key: curbcut-release-readiness
+      name: Check release accessibility readiness
+      function: release-readiness-fn
+      actionVerb: GET
+      description: >
+        Summarize accessibility evidence for a space, release or label: checks recorded, failing checks that block the release, work items still to test, and conformance per WCAG 2.2 criterion.
+      inputs:
+        projectKey:
+          title: Space key
+          type: string
+          required: false
+          description: Key of the Jira space (formerly called a project), such as SHOP. Defaults to the current space.
+        release:
+          title: Release
+          type: string
+          required: false
+          description: Name of a release (fix version) to report on, for example "2.4".
+        label:
+          title: Label
+          type: string
+          required: false
+          description: Report on work items with this label instead of a release.
+    - key: curbcut-explain-criterion
+      name: Explain a WCAG criterion
+      function: explain-criterion-fn
+      actionVerb: GET
+      description: >
+        Explain a WCAG 2.2 Level A or AA success criterion in plain language: what it requires, how to test it, who it helps, and the W3C Understanding link.
+      inputs:
+        criterion:
+          title: WCAG criterion
+          type: string
+          required: true
+          description: Criterion number or name, for example 2.4.11 or Target Size.
+    - key: curbcut-draft-acr
+      name: Draft accessibility conformance report
+      function: draft-acr-fn
+      actionVerb: CREATE
+      description: >
+        Create a Jira work item holding a draft Accessibility Conformance Report (VPAT 2.5 structure, WCAG 2.2 A and AA) for a release, built from recorded evidence. Only use when the user asks for the report.
+      inputs:
+        projectKey:
+          title: Space key
+          type: string
+          required: false
+          description: Key of the Jira space (formerly called a project), such as SHOP. Defaults to the current space.
+        release:
+          title: Release
+          type: string
+          required: false
+          description: Name of the release (fix version) to report on.
+        label:
+          title: Label
+          type: string
+          required: false
+          description: Report on work items with this label instead of a release.
+
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: analyze-story-fn
+      handler: index.analyzeStoryAction
+    - key: record-result-fn
+      handler: index.recordResultAction
+    - key: add-acceptance-fn
+      handler: index.addAcceptanceCriteriaAction
+    - key: release-readiness-fn
+      handler: index.releaseReadinessAction
+    - key: explain-criterion-fn
+      handler: index.explainCriterionAction
+    - key: draft-acr-fn
+      handler: index.draftAcrAction
+
+resources:
+  - key: issue-panel
+    path: src/frontend/issue-panel.tsx
+  - key: project-page
+    path: src/frontend/project-page.tsx
+  - key: prompts
+    path: prompts
+  - key: static
+    path: static
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - storage:app
+
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/3407afd5-09fd-46af-9ca2-568a6c869a13

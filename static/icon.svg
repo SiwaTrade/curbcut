@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="CurbCut">
+  <rect width="64" height="64" rx="14" fill="#0B4F6C"/>
+  <path d="M10 44h14l16-14h14v20H10z" fill="#FFFFFF"/>
+  <path d="M10 44h14l16-14h14" fill="none" stroke="#7BD389" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="44" cy="17" r="5" fill="#7BD389"/>
+</svg>
