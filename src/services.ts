@@ -70,7 +70,6 @@ export function recordResult(
   issueKey: string,
   criterionId: string,
   result: Result | 'clear',
-  accountId: string | undefined,
   method?: string,
   note?: string,
 ): Promise<StoryView> {
@@ -85,7 +84,6 @@ export function recordResult(
       r: result,
       ...(method ? { m: method.slice(0, 80) } : {}),
       ...(note ? { n: note.slice(0, 300) } : {}),
-      ...(accountId ? { by: accountId } : {}),
       at: new Date().toISOString().slice(0, 10),
     };
     // Recording a result on a suggested criterion makes it part of the story.
@@ -363,18 +361,18 @@ export async function sampleProgress(projectKey: string): Promise<SampleProgress
   };
 }
 
-function sampleState(index: number, issueKey: string, accountId?: string): StoredState {
+function sampleState(index: number, issueKey: string): StoredState {
   const s = SAMPLE_STORIES[index];
   const today = new Date().toISOString().slice(0, 10);
   const results: StoredState['results'] = {};
-  for (const [id, r] of Object.entries(s.results)) results[id] = { ...r, ...(accountId ? { by: accountId } : {}), at: today };
+  for (const [id, r] of Object.entries(s.results)) results[id] = { ...r, at: today };
   const state: StoredState = { ...emptyState(), results };
   const analysis = analyzeStory({ key: issueKey, summary: s.summary, description: s.description.join('\n'), state });
   return toStoredState(analysis, state);
 }
 
 /** Creates one sample work item and records its sample test results. */
-export async function createSampleStory(projectKey: string, index: number, accountId?: string): Promise<{ key: string }> {
+export async function createSampleStory(projectKey: string, index: number): Promise<{ key: string }> {
   const s = SAMPLE_STORIES[index];
   if (!s) throw new Error('Unknown sample work item.');
   const project = await getProject(projectKey);
@@ -387,14 +385,14 @@ export async function createSampleStory(projectKey: string, index: number, accou
     labels: [SAMPLE_LABEL],
     description: doc(...s.description.map((line) => paragraph(line))),
   });
-  await putState(created.key, sampleState(index, created.key, accountId));
+  await putState(created.key, sampleState(index, created.key));
   return { key: created.key };
 }
 
 /** Adds the CurbCut data to sample work items that exist without it. */
-export async function repairSampleStories(projectKey: string, accountId?: string): Promise<{ repaired: number }> {
+export async function repairSampleStories(projectKey: string): Promise<{ repaired: number }> {
   const todo = (await findSamples(projectKey)).filter((f) => f.issue && !f.ready);
-  await mapWithLimit(todo, 4, (f) => putState(f.issue!.key, sampleState(f.index, f.issue!.key, accountId)));
+  await mapWithLimit(todo, 4, (f) => putState(f.issue!.key, sampleState(f.index, f.issue!.key)));
   return { repaired: todo.length };
 }
 

@@ -39,7 +39,8 @@ export interface ResultRecord {
   r: Result;
   m?: string; // method, e.g. "keyboard", "screen reader", "axe"
   n?: string; // note / evidence
-  by?: string; // accountId
+  /** Legacy: account id of the tester. No longer written (CurbCut stores no personal data). */
+  by?: string;
   at?: string; // ISO date
 }
 

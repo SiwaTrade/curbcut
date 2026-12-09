@@ -69,7 +69,7 @@ resolver.define(
   safe(async (req) => {
     const { criterionId, result, method, note } = req.payload ?? {};
     if (!RESULTS.has(result)) throw new Error('Result must be pass, fail, na or clear.');
-    return recordResult(issueKeyOf(req), String(criterionId), result as Result | 'clear', req.context?.accountId, method, note);
+    return recordResult(issueKeyOf(req), String(criterionId), result as Result | 'clear', method, note);
   }),
 );
 
@@ -129,11 +129,11 @@ resolver.define(
   safe(async (req) => {
     const index = Number(req.payload?.index);
     if (!Number.isInteger(index) || index < 0) throw new Error('Unknown sample work item.');
-    return createSampleStory(projectKeyOf(req), index, req.context?.accountId);
+    return createSampleStory(projectKeyOf(req), index);
   }),
 );
 
-resolver.define('repairSamples', safe(async (req) => repairSampleStories(projectKeyOf(req), req.context?.accountId)));
+resolver.define('repairSamples', safe(async (req) => repairSampleStories(projectKeyOf(req))));
 
 const definitions = resolver.getDefinitions();
 

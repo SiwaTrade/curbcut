@@ -87,7 +87,7 @@ export async function recordResultAction(payload: Payload) {
     if (!criterion) return { error: 'Which WCAG criterion? For example "2.1.1".' };
     if (!result || !['pass', 'fail', 'na', 'clear'].includes(result)) return { error: 'Result must be pass, fail, na (not applicable) or clear.' };
     if (result === 'fail' && !str(payload.note)) return { error: 'Please describe the failure in a short note so the team can fix it.' };
-    const view = await recordResult(key, criterion, result as 'pass' | 'fail' | 'na' | 'clear', payload.context?.accountId, str(payload.method), str(payload.note));
+    const view = await recordResult(key, criterion, result as 'pass' | 'fail' | 'na' | 'clear', str(payload.method), str(payload.note));
     return {
       saved: true,
       issueKey: key,
