@@ -7,6 +7,7 @@
   Options (pass them to setup-windows.cmd or deploy-windows.cmd):
     -DeployOnly     update an existing setup: npm install, forge deploy, upgrade the installation
     -Site <host>    use this Atlassian site instead of your Forge demo site (example: mysite.atlassian.net)
+    -Environment    Forge environment to deploy and install: production (default) or development
 
   Your Atlassian API token is typed only into Forge's own prompt. This script never reads it,
   never stores it and never writes it to the log. Interactive steps are not logged at all.
@@ -14,7 +15,9 @@
 [CmdletBinding()]
 param(
     [switch]$DeployOnly,
-    [string]$Site = ''
+    [string]$Site = '',
+    [ValidateSet('production', 'development')]
+    [string]$Environment = 'production'
 )
 
 $ErrorActionPreference = 'Continue'
@@ -27,7 +30,7 @@ $NodeMajor     = 24
 $MinForgeCli   = [version]'16.0.0'
 $PlaceholderId = '00000000-0000-0000-0000-000000000000'
 $TokenUrl      = 'https://go.atlassian.com/forge-cli-api-token'
-$ForgeEnv      = 'development'
+$ForgeEnv      = $Environment
 $WindowTitle   = 'CurbCut setup'
 
 $Root = Split-Path -Parent $PSScriptRoot
@@ -494,9 +497,19 @@ $existing = $null
 $list = Invoke-Logged $ForgeCmd @('install', 'list', '--json', '--non-interactive', '-e', $ForgeEnv) -Quiet
 if ($list.ExitCode -eq 0) { $existing = Find-JiraInstallation $list.Output $SiteHost }
 
+# A site holds only one environment of the app. Look for the other environment, so a site
+# can move from development to production (or back).
+$otherEnv = 'development'
+if ($ForgeEnv -eq 'development') { $otherEnv = 'production' }
+$other = $null
+if (-not $existing) {
+    $otherList = Invoke-Logged $ForgeCmd @('install', 'list', '--json', '--non-interactive', '-e', $otherEnv) -Quiet
+    if ($otherList.ExitCode -eq 0) { $other = Find-JiraInstallation $otherList.Output $SiteHost }
+}
+
 if ($existing) {
     if (-not $SiteHost) { $SiteHost = Get-SiteHost ('' + $existing.site) }
-    Write-Info ('Sudah terpasang di ' + $existing.site + ' (status: ' + $existing.status + ').')
+    Write-Info ('Versi ' + $ForgeEnv + ' sudah terpasang di ' + $existing.site + ' (status: ' + $existing.status + ').')
     if (('' + $existing.status) -match 'Up-to-date') {
         Write-Ok 'Instalasi sudah versi terbaru.'
     } else {
@@ -505,17 +518,45 @@ if ($existing) {
         if ($script:LastCode -ne 0) { Stop-Setup 'Upgrade instalasi gagal.' }
         Write-Ok 'Instalasi di-upgrade.'
     }
-} elseif ($DeployOnly) {
-    Write-Warn 'Belum ada instalasi di Jira. Jalankan setup-windows.cmd untuk memasangnya.'
 } else {
-    Write-Ask '>> Forge akan menampilkan izin (scopes) yang diminta CurbCut:'
-    Write-Ask '   membaca dan menulis work item Jira (read:jira-work, write:jira-work) serta penyimpanan app (storage:app).'
-    Write-Ask '   Jawab Yes jika kamu setuju memasangnya ke site-mu.'
-    Invoke-Interactive $ForgeCmd $installArgs
-    if ($script:LastCode -ne 0) {
-        Stop-Setup 'Pemasangan ke Jira belum berhasil. Jika demo site masih disiapkan, tunggu 10 menit lalu jalankan setup-windows.cmd lagi.' 2
+    if ($other) {
+        $otherHost = Get-SiteHost ('' + $other.site)
+        if (-not $SiteHost) { $SiteHost = $otherHost }
+        Write-Log ''
+        Write-Ask ('>> Di ' + $other.site + ' masih terpasang CurbCut versi ' + $otherEnv + '.')
+        Write-Ask ('   Satu site hanya bisa memakai satu versi, jadi versi ' + $otherEnv + ' dicopot dulu, lalu versi ' + $ForgeEnv + ' dipasang.')
+        Write-Ask '   Work item, data contoh dan hasil tes tetap ada karena tersimpan di Jira.'
+        Write-Ask '   Yang hilang hanya pengaturan laporan dan catatan laporan terakhir (untuk daftar perubahan).'
+        $answer = Read-Host ('   Copot versi ' + $otherEnv + ' lalu pasang versi ' + $ForgeEnv + '? Ketik Y lalu Enter')
+        if (('' + $answer).Trim() -notmatch '^(y|ya|yes)$') {
+            Write-Log ('Dibatalkan. Versi ' + $otherEnv + ' tetap terpasang.') 'Yellow'
+            exit 0
+        }
+        $unArgs = @('uninstall', '-e', $otherEnv, '--site', $otherHost, '--product', 'jira')
+        $un = Invoke-Logged $ForgeCmd ($unArgs + @('--non-interactive'))
+        if ($un.ExitCode -ne 0 -and $un.Output -match 'MISSING_INPUT|needs an answer|needs input') {
+            Write-Ask '>> Forge minta konfirmasi untuk mencopot. Jawab Yes.'
+            Invoke-Interactive $ForgeCmd $unArgs
+            if ($script:LastCode -ne 0) { Stop-Setup ('Gagal mencopot versi ' + $otherEnv + '.') }
+        } elseif ($un.ExitCode -ne 0) {
+            Stop-Setup ('Gagal mencopot versi ' + $otherEnv + '. Detailnya ada di log.')
+        }
+        Write-Ok ('Versi ' + $otherEnv + ' sudah dicopot.')
+        Start-Sleep -Seconds 10
+        $installArgs = @('install', '--product', 'jira', '-e', $ForgeEnv, '--site', $otherHost)
     }
-    Write-Ok 'CurbCut terpasang di Jira.'
+    if ($other -or -not $DeployOnly) {
+        Write-Ask '>> Forge akan menampilkan izin (scopes) yang diminta CurbCut:'
+        Write-Ask '   membaca dan menulis work item Jira (read:jira-work, write:jira-work) serta penyimpanan app (storage:app).'
+        Write-Ask '   Jawab Yes jika kamu setuju memasangnya ke site-mu.'
+        Invoke-Interactive $ForgeCmd $installArgs
+        if ($script:LastCode -ne 0) {
+            Stop-Setup 'Pemasangan ke Jira belum berhasil. Jika demo site masih disiapkan, tunggu 10 menit lalu jalankan setup-windows.cmd lagi.' 2
+        }
+        Write-Ok ('CurbCut versi ' + $ForgeEnv + ' terpasang di Jira.')
+    } else {
+        Write-Warn 'Belum ada instalasi di Jira. Jalankan setup-windows.cmd untuk memasangnya.'
+    }
 }
 
 if (-not $SiteHost -and -not $DeployOnly) {
