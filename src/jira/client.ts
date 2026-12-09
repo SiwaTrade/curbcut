@@ -33,7 +33,7 @@ async function call<T>(path: ReturnType<typeof route>, init: Init = {}): Promise
     body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
   });
   const ms = Date.now() - started;
-  if (ms > 2500) console.warn(`[curbcut] slow Jira call ${init.method ?? 'GET'} ${String((path as { value?: string }).value ?? '').split('?')[0]} -> ${res.status} in ${ms} ms`);
+  if (ms > 1500) console.warn(`[curbcut] slow Jira call ${init.method ?? 'GET'} ${String((path as { value?: string }).value ?? '').split('?')[0]} -> ${res.status} in ${ms} ms`);
   if (res.status === 204) return undefined as T;
   const raw = await res.text();
   if (!res.ok) {

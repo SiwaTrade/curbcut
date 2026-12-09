@@ -12,6 +12,7 @@ import {
   getProject,
   getVersions,
   IssueRecord,
+  VersionInfo,
   JiraError,
   mapWithLimit,
   pickIssueType,
@@ -19,6 +20,16 @@ import {
   searchIssues,
   updateDescription,
 } from './jira/client';
+
+// Timing notes for slow loads, visible under Logs in the Developer Console.
+async function timed<T>(label: string, marks: string[], work: Promise<T>): Promise<T> {
+  const started = Date.now();
+  try {
+    return await work;
+  } finally {
+    marks.push(`${label}=${Date.now() - started}ms`);
+  }
+}
 
 // ---------- story level ----------
 
@@ -176,21 +187,25 @@ export interface ScopeOption {
   label: string;
 }
 
-export async function listScopes(projectKey: string): Promise<{ options: ScopeOption[]; suggested: string }> {
-  const [versions, samples] = await Promise.all([
-    getVersions(projectKey).catch(() => []),
-    searchIssues(`project = ${q(projectKey)} AND labels = ${q(SAMPLE_LABEL)}`, 1).catch(() => []),
-  ]);
+function scopeOptions(versions: VersionInfo[], hasSamples: boolean): { options: ScopeOption[]; suggested: string } {
   const options: ScopeOption[] = [];
   const unreleased = versions.filter((v) => !v.released);
   const released = versions.filter((v) => v.released).slice(-5).reverse();
   for (const v of [...unreleased, ...released]) {
     options.push({ value: encodeScope({ kind: 'version', id: v.id, name: v.name }), label: `Release: ${v.name}${v.released ? ' (released)' : ''}` });
   }
-  if (samples.length) options.push({ value: encodeScope({ kind: 'label', label: SAMPLE_LABEL }), label: 'CurbCut sample stories' });
+  if (hasSamples) options.push({ value: encodeScope({ kind: 'label', label: SAMPLE_LABEL }), label: 'CurbCut sample stories' });
   options.push({ value: 'recent', label: 'Open work items (latest 150)' });
-  const suggested = samples.length ? encodeScope({ kind: 'label', label: SAMPLE_LABEL }) : options[0].value;
+  const suggested = hasSamples ? encodeScope({ kind: 'label', label: SAMPLE_LABEL }) : options[0].value;
   return { options, suggested };
+}
+
+export async function listScopes(projectKey: string): Promise<{ options: ScopeOption[]; suggested: string }> {
+  const [versions, samples] = await Promise.all([
+    getVersions(projectKey).catch(() => [] as VersionInfo[]),
+    searchIssues(`project = ${q(projectKey)} AND labels = ${q(SAMPLE_LABEL)}`, 1).catch(() => []),
+  ]);
+  return scopeOptions(versions, samples.length > 0);
 }
 
 // ---------- reports ----------
@@ -243,11 +258,16 @@ const MAX_ISSUES = 150;
 export async function scopeReport(projectKey: string, rawScope: string): Promise<ScopeReport> {
   const scope = decodeScope(rawScope);
   const jql = scopeJql(projectKey, scope);
-  const issues: IssueRecord[] = await searchIssues(jql, MAX_ISSUES);
+  const marks: string[] = [];
+  const [issues, stored] = await Promise.all([
+    timed('search', marks, searchIssues(jql, MAX_ISSUES)),
+    timed('snapshot', marks, kvs.get<Snapshot>(snapshotKey(projectKey, scope))),
+  ]);
   const analyses = issues.map((i) => analyzeStory(i));
   const label = scopeLabel(scope);
   const report = buildReport(analyses, label);
-  const previous = (await kvs.get<Snapshot>(snapshotKey(projectKey, scope))) ?? null;
+  const previous = stored ?? null;
+  if (marks.some((m) => Number(m.split('=')[1].replace('ms', '')) > 2500)) console.warn(`[curbcut] scopeReport ${issues.length} work items: ${marks.join(' ')}`);
   return {
     scope: encodeScope(scope),
     scopeLabel: label,
@@ -274,9 +294,19 @@ export async function scopeReport(projectKey: string, rawScope: string): Promise
  * the first screen noticeably faster.
  */
 export async function pageData(projectKey: string, projectName?: string, requestedScope?: string) {
-  const [scopes, settings, samples] = await Promise.all([listScopes(projectKey), getSettings(projectKey, projectName), sampleProgress(projectKey)]);
+  const started = Date.now();
+  const marks: string[] = [];
+  // The sample search also decides whether to offer the sample scope, so it is not repeated.
+  const [versions, settings, samples] = await Promise.all([
+    timed('versions', marks, getVersions(projectKey).catch(() => [] as VersionInfo[])),
+    timed('settings', marks, getSettings(projectKey, projectName)),
+    timed('samples', marks, sampleProgress(projectKey)),
+  ]);
+  const scopes = scopeOptions(versions, samples.ready + samples.needsData > 0);
   const scope = requestedScope && scopes.options.some((o) => o.value === requestedScope) ? requestedScope : scopes.suggested;
-  const report = await scopeReport(projectKey, scope);
+  const report = await timed('report', marks, scopeReport(projectKey, scope));
+  const total = Date.now() - started;
+  if (total > 4000) console.warn(`[curbcut] pageData ${total} ms: ${marks.join(' ')}`);
   return { scopes, settings, samples, scope, report };
 }
 
