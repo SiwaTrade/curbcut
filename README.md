@@ -88,7 +88,7 @@ forge deploy
 forge install      # choose Jira and your site
 ```
 
-On Windows, double-click `setup-windows.cmd` instead: it installs Node.js 24 LTS (checksum-verified) and the Forge CLI if needed, walks you through `forge login`, provisions a demo site, registers, deploys and installs the app. `deploy-windows.cmd` redeploys after code changes. Interactive steps are never logged; everything else goes to `logs/`.
+On Windows, double-click `setup-windows.cmd` instead: it installs Node.js 24 LTS (checksum-verified) and the Forge CLI if needed, walks you through `forge login`, provisions a demo site, registers, deploys and installs the app. `deploy-windows.cmd` redeploys after code changes. `marketplace-windows.cmd` keeps a second registered copy of the app (same code, its own app ID) in a sibling folder for the Marketplace listing, because an app submitted for listing can no longer be shared through an installation link. Interactive steps are never logged; everything else goes to `logs/`.
 
 `npm run harness` runs the real UI Kit frontends and the real resolvers and Rovo actions against an in-memory Jira, emulating the Forge bridge, so most regressions are caught before deploying.
 
@@ -111,6 +111,7 @@ src/actions.ts             Rovo actions (input validation for LLM-provided value
 src/frontend/              UI Kit work item panel and space page
 test/                      Unit tests and the offline end-to-end harness
 scripts/setup-windows.ps1  One-click Windows setup and redeploy (run via setup-windows.cmd / deploy-windows.cmd)
+scripts/marketplace-copy.ps1  Registers and deploys the Marketplace copy (run via marketplace-windows.cmd)
 ```
 
 ## License

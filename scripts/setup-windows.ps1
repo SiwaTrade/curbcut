@@ -8,6 +8,10 @@
     -DeployOnly     update an existing setup: npm install, forge deploy, upgrade the installation
     -Site <host>    use this Atlassian site instead of your Forge demo site (example: mysite.atlassian.net)
     -Environment    Forge environment to deploy and install: production (default) or development
+    -AppName <name> name used when the app is registered (default: CurbCut)
+    -NoInstall      register and deploy only; do not create a demo site or install the app anywhere
+                    (used by marketplace-windows.cmd for the Marketplace copy of the app)
+    -DeveloperSpaceId <id>  register into this Developer Space without asking
 
   Your Atlassian API token is typed only into Forge's own prompt. This script never reads it,
   never stores it and never writes it to the log. Interactive steps are not logged at all.
@@ -17,7 +21,10 @@ param(
     [switch]$DeployOnly,
     [string]$Site = '',
     [ValidateSet('production', 'development')]
-    [string]$Environment = 'production'
+    [string]$Environment = 'production',
+    [string]$AppName = 'CurbCut',
+    [switch]$NoInstall,
+    [string]$DeveloperSpaceId = ''
 )
 
 $ErrorActionPreference = 'Continue'
@@ -25,7 +32,6 @@ $ProgressPreference = 'SilentlyContinue'
 try { [Console]::OutputEncoding = New-Object -TypeName System.Text.UTF8Encoding -ArgumentList $false } catch { }
 $OutputEncoding = New-Object -TypeName System.Text.UTF8Encoding -ArgumentList $false
 
-$AppName       = 'CurbCut'
 $NodeMajor     = 24
 $MinForgeCli   = [version]'16.0.0'
 $PlaceholderId = '00000000-0000-0000-0000-000000000000'
@@ -304,12 +310,19 @@ if ($DeployOnly -and (Read-ManifestText).Contains($PlaceholderId)) {
 
 if (-not $DeployOnly) {
     Write-Log ''
-    Write-Log 'Script ini akan menyiapkan CurbCut di laptop ini (langkah yang sudah beres akan dilewati):' 'White'
-    Write-Log '  1. Memasang Node.js 24 LTS dari nodejs.org (sekitar 30 MB, Windows akan minta izin/UAC)' 'White'
-    Write-Log '  2. Memasang Forge CLI dari npm (npm install -g @forge/cli@latest)' 'White'
-    Write-Log '  3. Login Forge: KAMU yang membuat token dan memasukkannya (token tidak pernah masuk log)' 'White'
-    Write-Log '  4. Membuat demo site Atlassian untuk akunmu (Jira + Confluence + Rovo)' 'White'
-    Write-Log '  5. npm install, mendaftarkan app CurbCut, deploy, lalu memasangnya ke Jira' 'White'
+    if ($NoInstall) {
+        Write-Log ('Script ini akan mendaftarkan app "' + $AppName + '" dari folder ini lalu men-deploy-nya ke ' + $ForgeEnv + ':') 'White'
+        Write-Log '  1. Memeriksa Node.js, Forge CLI dan login Forge (yang sudah beres dilewati)' 'White'
+        Write-Log ('  2. npm install, mendaftarkan app "' + $AppName + '" (app ID baru), lalu deploy') 'White'
+        Write-Log '  App ini TIDAK dipasang ke site mana pun dan tidak membuat demo site.' 'White'
+    } else {
+        Write-Log 'Script ini akan menyiapkan CurbCut di laptop ini (langkah yang sudah beres akan dilewati):' 'White'
+        Write-Log '  1. Memasang Node.js 24 LTS dari nodejs.org (sekitar 30 MB, Windows akan minta izin/UAC)' 'White'
+        Write-Log '  2. Memasang Forge CLI dari npm (npm install -g @forge/cli@latest)' 'White'
+        Write-Log '  3. Login Forge: KAMU yang membuat token dan memasukkannya (token tidak pernah masuk log)' 'White'
+        Write-Log '  4. Membuat demo site Atlassian untuk akunmu (Jira + Confluence + Rovo)' 'White'
+        Write-Log '  5. npm install, mendaftarkan app CurbCut, deploy, lalu memasangnya ke Jira' 'White'
+    }
     Write-Log ''
     $answer = Read-Host 'Lanjut? Ketik Y lalu Enter'
     if (('' + $answer).Trim() -notmatch '^(y|ya|yes)$') {
@@ -425,7 +438,9 @@ if ($who.ExitCode -eq 0) {
 
 Write-Step '4/7  Demo site Atlassian'
 $SiteHost = ''
-if ($Site) {
+if ($NoInstall) {
+    Write-Info 'Dilewati (app ini tidak dipasang ke site).'
+} elseif ($Site) {
     $SiteHost = $Site.ToLowerInvariant()
     Write-Ok ('Memakai site pilihanmu: https://' + $SiteHost)
 } elseif ($DeployOnly) {
@@ -461,10 +476,18 @@ Write-Ok 'Dependensi terpasang.'
 Write-Step '6/7  Daftarkan dan deploy app'
 if ((Read-ManifestText).Contains($PlaceholderId)) {
     if ($DeployOnly) { Stop-Setup 'App belum terdaftar. Jalankan setup-windows.cmd dulu.' }
+    $regArgs = @('register', $AppName)
     Write-Ask '>> Forge akan menanyakan beberapa hal:'
-    Write-Ask '   - Developer Space: pilih yang sudah ada, atau buat baru (nama bebas, misalnya namamu).'
+    if ($DeveloperSpaceId) {
+        $regArgs += @('--developer-space-id', $DeveloperSpaceId)
+        Write-Ask '   - Developer Space sudah dipilihkan (sama dengan app CurbCut yang pertama).'
+    } elseif ($NoInstall) {
+        Write-Ask '   - Developer Space: pilih yang SAMA dengan app CurbCut yang pertama.'
+    } else {
+        Write-Ask '   - Developer Space: pilih yang sudah ada, atau buat baru (nama bebas, misalnya namamu).'
+    }
     Write-Ask '   - Developer Terms dan Privacy Policy: baca, lalu putuskan. Harus disetujui agar app bisa didaftarkan.'
-    Invoke-Interactive $ForgeCmd @('register', $AppName)
+    Invoke-Interactive $ForgeCmd $regArgs
     if ((Read-ManifestText).Contains($PlaceholderId)) {
         Stop-Setup 'Pendaftaran app belum selesai (app id di manifest.yml belum berubah).'
     }
@@ -490,6 +513,19 @@ Write-Ok 'Deploy berhasil.'
 # ------------------------------------------------------------------ 7. Install into Jira
 
 Write-Step '7/7  Pasang app ke Jira'
+if ($NoInstall) {
+    Write-Info 'Dilewati (app ini tidak dipasang ke site).'
+    Reset-Title
+    Write-Log ''
+    Write-Log '=================================================================' 'Green'
+    Write-Log ' SELESAI' 'Green'
+    Write-Log '=================================================================' 'Green'
+    Write-Log (' App "' + $AppName + '" terdaftar dan ter-deploy ke ' + $ForgeEnv + ':') 'White'
+    Write-Log ('   ' + $appId) 'White'
+    Write-Log ' App ini tidak dipasang ke site mana pun.' 'White'
+    Write-Log (' Log: ' + $LogFile) 'DarkGray'
+    exit 0
+}
 $installArgs = @('install', '--product', 'jira', '-e', $ForgeEnv)
 if ($Site) { $installArgs += @('--site', $Site) } else { $installArgs += '--demo-site' }
 
