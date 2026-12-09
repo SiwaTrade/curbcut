@@ -52,6 +52,7 @@ type ScopeReport = {
 };
 type Settings = { productName: string; methods: string; contact: string };
 type SampleProgress = { total: number; ready: number; missing: number[]; needsData: number };
+type PageData = { scopes: { options: ScopeOption[]; suggested: string }; settings: Settings; samples: SampleProgress; scope: string; report: ScopeReport };
 
 const tile = xcss({
   borderColor: 'color.border',
@@ -126,22 +127,23 @@ const App = () => {
     }
   }, []);
 
+  // First load (and reload after the samples are added) in a single server call.
   const init = useCallback(async () => {
+    setLoading(true);
+    setError(null);
     try {
-      const [sc, st, sm] = await Promise.all([
-        call<{ options: ScopeOption[]; suggested: string }>('listScopes'),
-        call<Settings>('getSettings'),
-        call<SampleProgress>('sampleProgress'),
-      ]);
-      setScopes(sc.options);
-      setSettings(st);
-      setSamples(sm);
-      setScope(sc.suggested);
-      await loadReport(sc.suggested);
+      const d = await call<PageData>('pageData');
+      setScopes(d.scopes.options);
+      setSettings(d.settings);
+      setSamples(d.samples);
+      setScope(d.scope);
+      setData(d.report);
     } catch (e) {
       setError((e as Error).message);
+    } finally {
+      setLoading(false);
     }
-  }, [loadReport]);
+  }, []);
 
   useEffect(() => {
     init();

@@ -574,7 +574,7 @@ Write-Log '=================================================================' 'G
 if ($SiteHost) { Write-Log (' Site Jira kamu: https://' + $SiteHost) 'White' }
 Write-Log ' Coba sekarang:' 'White'
 Write-Log '  1. Buka site Jira di atas (login dengan akun Atlassian yang sama).' 'White'
-Write-Log '  2. Buka sebuah project, lalu di menu samping pilih Apps > CurbCut accessibility.' 'White'
+Write-Log '  2. Buka sebuah space, lalu pilih tab CurbCut accessibility (kalau tidak terlihat, ada di More).' 'White'
 Write-Log '  3. Klik "Load sample work items" untuk memuat 9 contoh story.' 'White'
 Write-Log '  4. Buka salah satu work item: bagian Accessibility (CurbCut) ada di kolom kanan.' 'White'
 Write-Log ''

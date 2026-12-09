@@ -4,6 +4,7 @@ import {
   addAcceptanceCriteria,
   getSettings,
   listScopes,
+  pageData,
   createSampleStory,
   repairSampleStories,
   publishAcr,
@@ -90,6 +91,11 @@ resolver.define('resetStory', safe(async (req) => resetStory(issueKeyOf(req))));
 resolver.define(
   'addAcceptance',
   safe(async (req) => addAcceptanceCriteria(issueKeyOf(req))),
+);
+
+resolver.define(
+  'pageData',
+  safe(async (req) => pageData(projectKeyOf(req), req.context?.extension?.project?.name, req.payload?.scope ? String(req.payload.scope) : undefined)),
 );
 
 resolver.define('listScopes', safe(async (req) => listScopes(projectKeyOf(req))));

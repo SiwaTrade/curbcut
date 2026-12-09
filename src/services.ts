@@ -270,6 +270,18 @@ export async function scopeReport(projectKey: string, rawScope: string): Promise
   };
 }
 
+/**
+ * Everything the space page needs on first load, in one server call: Forge calls have a
+ * fixed cost (and a cold start after a quiet period), so one call instead of four makes
+ * the first screen noticeably faster.
+ */
+export async function pageData(projectKey: string, projectName?: string, requestedScope?: string) {
+  const [scopes, settings, samples] = await Promise.all([listScopes(projectKey), getSettings(projectKey, projectName), sampleProgress(projectKey)]);
+  const scope = requestedScope && scopes.options.some((o) => o.value === requestedScope) ? requestedScope : scopes.suggested;
+  const report = await scopeReport(projectKey, scope);
+  return { scopes, settings, samples, scope, report };
+}
+
 export async function acrMarkdown(projectKey: string, rawScope: string): Promise<{ markdown: string }> {
   const [data, project] = await Promise.all([scopeReport(projectKey, rawScope), getProject(projectKey)]);
   const settings = await getSettings(projectKey, project.name);
