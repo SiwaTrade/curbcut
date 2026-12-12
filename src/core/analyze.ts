@@ -12,40 +12,80 @@ import {
 
 // ---------- keyword matching ----------
 
-const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// The text is split once into words (runs of letters and digits, in any script) and single
+// symbols such as "/" or "&"; keywords are then compared against those tokens. This replaces
+// one Unicode-aware regular expression per keyword: with ~800 keywords, building those took
+// most of a cold Forge function's time on the first analysis.
+//
+// Matching rules: "date picker" also matches "date-picker" and "datepicker" (parts may be
+// joined, or separated by one space or hyphen); a trailing plural "s"/"es" is allowed; a
+// keyword only matches whole words; case is ignored.
 
-// "date picker" also matches "date-picker" and "datepicker"; a trailing plural
-// "s"/"es" is allowed. Matching respects word boundaries in any script.
-const compile = (keyword: string): RegExp => {
-  const parts = keyword
-    .trim()
-    .toLowerCase()
-    .split(/[\s-]+/)
-    .map(escape);
-  const body = parts.join('[\\s\\-]?');
-  return new RegExp(`(?<![\\p{L}\\p{N}])${body}(?:s|es)?(?![\\p{L}\\p{N}])`, 'iu');
-};
+interface Token {
+  lower: string;
+  start: number;
+  end: number;
+}
 
-const cache = new Map<string, RegExp>();
-const rx = (keyword: string): RegExp => {
-  let r = cache.get(keyword);
-  if (!r) {
-    r = compile(keyword);
-    cache.set(keyword, r);
+const TOKEN_RX = /[\p{L}\p{N}]+|[^\p{L}\p{N}\s-]/gu;
+const GAP_RX = /^[\s-]?$/;
+
+const tokenize = (text: string): Token[] => {
+  const tokens: Token[] = [];
+  for (const m of text.matchAll(TOKEN_RX)) {
+    const start = m.index ?? 0;
+    tokens.push({ lower: m[0].toLowerCase(), start, end: start + m[0].length });
   }
-  return r;
+  return tokens;
 };
 
-const findTerms = (haystack: string, keywords: string[] | undefined, limit = 4): string[] => {
+const partsCache = new Map<string, string[]>();
+const partsOf = (keyword: string): string[] => {
+  let parts = partsCache.get(keyword);
+  if (!parts) {
+    parts = keyword.trim().toLowerCase().match(TOKEN_RX) ?? [];
+    partsCache.set(keyword, parts);
+  }
+  return parts;
+};
+
+// Matches parts[pi..] starting at token ti; returns the index of the last token used, or -1.
+const matchFrom = (text: string, tokens: Token[], parts: string[], pi: number, ti: number): number => {
+  const tok = tokens[ti].lower;
+  let joined = '';
+  for (let k = pi; k < parts.length; k++) {
+    joined += parts[k];
+    if (joined.length > tok.length) return -1;
+    if (k === parts.length - 1) {
+      return tok === joined || tok === `${joined}s` || tok === `${joined}es` ? ti : -1;
+    }
+    if (tok === joined) {
+      const next = ti + 1;
+      if (next < tokens.length && GAP_RX.test(text.slice(tokens[ti].end, tokens[next].start))) {
+        const end = matchFrom(text, tokens, parts, k + 1, next);
+        if (end >= 0) return end;
+      }
+    }
+    if (!tok.startsWith(joined)) return -1;
+  }
+  return -1;
+};
+
+const findTerms = (text: string, tokens: Token[], keywords: string[] | undefined, limit = 4): string[] => {
   if (!keywords) return [];
   const found: string[] = [];
   for (const k of keywords) {
-    const m = haystack.match(rx(k));
-    if (m) {
-      const term = m[0].trim();
+    const parts = partsOf(k);
+    if (!parts.length) continue;
+    for (let i = 0; i < tokens.length; i++) {
+      if (!tokens[i].lower.startsWith(parts[0])) continue;
+      const end = matchFrom(text, tokens, parts, 0, i);
+      if (end < 0) continue;
+      const term = text.slice(tokens[i].start, tokens[end].end).trim();
       if (!found.some((f) => f.toLowerCase() === term.toLowerCase())) found.push(term);
-      if (found.length >= limit) break;
+      break;
     }
+    if (found.length >= limit) break;
   }
   return found;
 };
@@ -62,19 +102,20 @@ export interface Detection {
 
 export function detect(text: string, override?: 'ui' | 'not-ui'): Detection {
   const haystack = normalizeText(text);
+  const tokens = tokenize(haystack);
   const strong: MatchedPattern[] = [];
   const weak: MatchedPattern[] = [];
   for (const p of PATTERNS) {
-    const s = findTerms(haystack, p.strong);
+    const s = findTerms(haystack, tokens, p.strong);
     if (s.length) {
-      strong.push({ id: p.id, label: p.label, terms: [...s, ...findTerms(haystack, p.weak, 2)].slice(0, 4), strength: 'strong' });
+      strong.push({ id: p.id, label: p.label, terms: [...s, ...findTerms(haystack, tokens, p.weak, 2)].slice(0, 4), strength: 'strong' });
       continue;
     }
-    const w = findTerms(haystack, p.weak);
+    const w = findTerms(haystack, tokens, p.weak);
     if (w.length) weak.push({ id: p.id, label: p.label, terms: w, strength: 'weak' });
   }
-  const uiCues = findTerms(haystack, UI_CUES, 3);
-  const backendCues = findTerms(haystack, BACKEND_CUES, 3);
+  const uiCues = findTerms(haystack, tokens, UI_CUES, 3);
+  const backendCues = findTerms(haystack, tokens, BACKEND_CUES, 3);
   const saysNoUi = NO_UI_PHRASES.some((r) => r.test(haystack));
   const weakAllowed = uiCues.length > 0 || backendCues.length === 0;
   const active = [...strong, ...(weakAllowed ? weak : [])];

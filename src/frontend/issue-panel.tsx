@@ -21,6 +21,7 @@ import ForgeReconciler, {
   Select,
   Spinner,
   Stack,
+  Strong,
   Tag,
   TagGroup,
   Text,
@@ -241,8 +242,7 @@ const App = () => {
         </Inline>
         <ProgressBar value={a.counts.applicable ? done / a.counts.applicable : 0} appearance={failed.length ? 'default' : done === a.counts.applicable ? 'success' : 'default'} ariaLabel="Accessibility checks recorded" />
         <Text size="small">
-          <Text weight="semibold">Why: </Text>
-          {a.uiReason}
+          <Strong>Why:</Strong> {a.uiReason}
         </Text>
         {a.patterns.length > 0 && (
           <TagGroup>
@@ -259,10 +259,8 @@ const App = () => {
             {failed.map((c) => (
               <ListItem key={c.id}>
                 <Text>
-                  <Text weight="semibold">
-                    {c.id} {c.name}
-                  </Text>
-                  {c.result?.n ? `: ${c.result.n}` : ''}
+                  <Strong>{`${c.id} ${c.name}`}</Strong>
+                  {c.result?.n ? ` – ${c.result.n}` : ''}
                 </Text>
               </ListItem>
             ))}
