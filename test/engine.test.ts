@@ -193,3 +193,28 @@ test('acceptance criteria section is inserted once and replaced on re-run', () =
   const replaced = upsertSection(doc(heading(3, 'Accessibility acceptance criteria (old)'), paragraph('old'), heading(2, 'Next')), AC_MARKER, [paragraph('new')]);
   assert.equal(adfToText(replaced), 'new\nNext');
 });
+
+test('readiness verdict and change summary read like a release manager would', async () => {
+  const { readinessVerdict, changeKind, summarizeChanges } = await import('../src/core/acr');
+  const base = { uiStories: 3, readiness: 40, blockers: [] as { id: string; name: string; key: string; summary: string }[] };
+  assert.equal(readinessVerdict({ ...base, uiStories: 0, instances: { applicable: 0, pass: 0, fail: 0, na: 0, untested: 0 } }).tone, 'empty');
+  const blocked = readinessVerdict({
+    ...base,
+    instances: { applicable: 10, pass: 3, fail: 1, na: 0, untested: 6 },
+    blockers: [{ id: '1.4.10', name: 'Reflow', key: 'T-1', summary: 's' }],
+  });
+  assert.equal(blocked.tone, 'blocked');
+  assert.equal(blocked.title, 'Not ready: 1 failing check blocks this release');
+  assert.match(blocked.detail, /^1 work item needs a fix and 6 checks still need testing/);
+  const testing = readinessVerdict({ ...base, instances: { applicable: 10, pass: 9, fail: 0, na: 0, untested: 1 } });
+  assert.equal(testing.title, 'Almost there: 1 check still needs testing');
+  assert.equal(readinessVerdict({ ...base, readiness: 100, instances: { applicable: 4, pass: 3, fail: 0, na: 1, untested: 0 } }).tone, 'ready');
+
+  assert.equal(changeKind({ from: 'Does Not Support', to: 'Supports' }), 'improved');
+  assert.equal(changeKind({ from: 'Supports', to: 'Partially Supports' }), 'regressed');
+  assert.equal(changeKind({ from: 'Not Evaluated', to: 'Supports' }), 'improved');
+  assert.equal(changeKind({ from: 'Not Evaluated', to: 'Does Not Support' }), 'regressed');
+  assert.equal(changeKind({ from: 'Supports', to: 'Not Evaluated' }), 'changed');
+  assert.equal(changeKind({ from: 'Does Not Support', to: 'Not Evaluated' }), 'improved');
+  assert.deepEqual(summarizeChanges([{ from: 'Does Not Support', to: 'Supports' }, { from: 'Supports', to: 'Does Not Support' }, { from: 'Supports', to: 'Not Applicable' }]), { improved: 1, regressed: 1, changed: 1 });
+});

@@ -167,6 +167,59 @@ export function diffReports(prev: Snapshot | null | undefined, r: Report): Chang
     .map((row) => ({ id: row.id, name: row.name, from: prev.conformance[row.id], to: row.conformance }));
 }
 
+// ---------- Readiness verdict and change summary (shown at the top of the space page) ----------
+
+export type VerdictTone = 'empty' | 'blocked' | 'testing' | 'ready';
+export interface Verdict {
+  tone: VerdictTone;
+  title: string;
+  detail: string;
+}
+
+/** One sentence a release manager can act on, from the same numbers as the tiles below it. */
+export function readinessVerdict(r: Pick<ReleaseReport, 'uiStories' | 'instances' | 'readiness' | 'blockers'>): Verdict {
+  const { fail, untested } = r.instances;
+  if (r.uiStories === 0) {
+    return { tone: 'empty', title: 'No UI changes in this scope', detail: 'Nothing here needs accessibility evidence yet.' };
+  }
+  const items = new Set(r.blockers.map((b) => b.key)).size;
+  if (fail > 0) {
+    return {
+      tone: 'blocked',
+      title: `Not ready: ${plural(fail, 'failing check')} ${fail === 1 ? 'blocks' : 'block'} this release`,
+      detail: `${plural(items, 'work item')} ${items === 1 ? 'needs' : 'need'} a fix${untested ? ` and ${plural(untested, 'check')} still ${untested === 1 ? 'needs' : 'need'} testing` : ''} before you can publish a clean conformance report.`,
+    };
+  }
+  if (untested > 0) {
+    return {
+      tone: 'testing',
+      title: `Almost there: ${plural(untested, 'check')} still ${untested === 1 ? 'needs' : 'need'} testing`,
+      detail: 'Nothing is failing. Record the remaining results to complete the evidence for this release.',
+    };
+  }
+  return { tone: 'ready', title: 'Ready for a conformance report', detail: 'Every applicable check has evidence and nothing is failing.' };
+}
+
+const RANK: Partial<Record<string, number>> = { 'Does Not Support': 0, 'Partially Supports': 1, Supports: 2 };
+export type ChangeKind = 'improved' | 'regressed' | 'changed';
+
+/** Direction of a criterion's change between two reports. */
+export function changeKind(c: { from: string; to: string }): ChangeKind {
+  const a = RANK[c.from];
+  const b = RANK[c.to];
+  if (a !== undefined && b !== undefined) return b > a ? 'improved' : b < a ? 'regressed' : 'changed';
+  if (c.to === 'Supports') return 'improved';
+  if (a !== undefined && a < 2 && c.to === 'Not Evaluated') return 'improved'; // the known issue is gone, evidence still incomplete
+  if (b !== undefined) return 'regressed'; // a new known issue where there was no evidence before
+  return 'changed';
+}
+
+export function summarizeChanges(changes: { from: string; to: string }[]): Record<ChangeKind, number> {
+  const out: Record<ChangeKind, number> = { improved: 0, regressed: 0, changed: 0 };
+  for (const c of changes) out[changeKind(c)]++;
+  return out;
+}
+
 // ---------- ACR document ----------
 
 export interface AcrMeta {

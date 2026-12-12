@@ -131,7 +131,10 @@ async function main() {
   assert.match(screen, /Work items change UI/);
   assert.match(screen, /Blocking issues \(5\)/, 'five failing checks in sample data');
   assert.ok(findAll(tree, (n) => n.type === 'DonutChart').length === 1, 'donut chart rendered');
-  step(`loaded 9 sample work items; overview shows tiles, donut chart and 5 blockers`);
+  assert.match(screen, /Release readiness/);
+  assert.match(screen, /Not ready: \d+ failing checks block this release/);
+  assert.ok(findAll(tree, (n) => n.type === 'ProgressBar').length === 1, 'readiness bar rendered');
+  step(`loaded 9 sample work items; overview shows the readiness verdict, tiles, donut chart and 5 blockers`);
 
   // ---------- ACR tab ----------
   const tabs = findAll(tree, (n) => n.type === 'Tabs')[0];
@@ -156,6 +159,18 @@ async function main() {
   assert.match(findAll(tree, (n) => n.type === 'CodeBlock')[0].props.text, /# Accessibility Conformance Report \(draft\)/);
   await click('Done');
   step('Markdown export opens in a modal with a copyable code block');
+
+  // A fix recorded after the report: the next report view summarizes what improved.
+  const fixed = [...jira.issues.values()].find((i) => /carousel/i.test(i.fields.summary) && Object.values((i.properties as any).curbcut?.results ?? {}).some((x: any) => x.r === 'fail'))!;
+  const st = (fixed.properties as any).curbcut;
+  const before = JSON.parse(JSON.stringify(st.results));
+  for (const [id, res] of Object.entries(st.results as Record<string, any>)) if (res.r === 'fail') st.results[id] = { r: 'pass', m: 'Keyboard' };
+  await click('Refresh');
+  await waitFor(() => textOf(tree).includes('Since the last report'), 'change summary');
+  assert.match(textOf(tree), /Since the last report: \d+ improved/);
+  assert.match(textOf(tree), /Improved: /);
+  st.results = before; // later steps expect the original sample data
+  step('after a fix, the report tab summarizes what improved since the last report');
 
   // ---------- settings ----------
   findAll(tree, (n) => n.type === 'Tabs')[0].props.onChange?.(2);

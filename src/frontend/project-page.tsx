@@ -19,10 +19,12 @@ import ForgeReconciler, {
   ModalHeader,
   ModalTitle,
   ModalTransition,
+  ProgressBar,
   SectionMessage,
   Select,
   Spinner,
   Stack,
+  Strong,
   Tab,
   TabList,
   TabPanel,
@@ -34,7 +36,8 @@ import ForgeReconciler, {
   xcss,
 } from '@forge/react';
 import { router } from '@forge/bridge';
-import type { Report, RollupState } from '../core/acr';
+import { changeKind, readinessVerdict, summarizeChanges } from '../core/acr';
+import type { ChangeKind, Report, RollupState, VerdictTone } from '../core/acr';
 import type { StoryStatus } from '../core/types';
 import { call, ConformanceLozenge, flag, LevelLozenge, StatusLozenge } from './shared';
 
@@ -63,6 +66,22 @@ const tile = xcss({
   backgroundColor: 'elevation.surface.raised',
   minWidth: '170px',
 });
+
+const heroBase = {
+  borderStyle: 'solid',
+  borderWidth: 'border.width',
+  borderRadius: 'border.radius.200',
+  padding: 'space.300',
+} as const;
+const HERO: Record<VerdictTone, ReturnType<typeof xcss>> = {
+  blocked: xcss({ ...heroBase, backgroundColor: 'color.background.danger', borderColor: 'color.border.danger' }),
+  testing: xcss({ ...heroBase, backgroundColor: 'color.background.warning', borderColor: 'color.border.warning' }),
+  ready: xcss({ ...heroBase, backgroundColor: 'color.background.success', borderColor: 'color.border.success' }),
+  empty: xcss({ ...heroBase, backgroundColor: 'color.background.neutral', borderColor: 'color.border' }),
+};
+const heroText = xcss({ minWidth: '280px', maxWidth: '680px' });
+
+const CHANGE_LABEL: Record<ChangeKind, string> = { improved: 'Improved', regressed: 'Regressed', changed: 'Changed' };
 
 const STATE_LABEL: Record<RollupState, string> = {
   supports: 'Supports',
@@ -276,8 +295,30 @@ const App = () => {
       </SectionMessage>
     ) : null;
 
-  const overview = r ? (
+  const verdict = r ? readinessVerdict(r) : null;
+  const overview = r && verdict ? (
     <Stack space="space.300">
+      <Box xcss={HERO[verdict.tone]}>
+        <Inline space="space.400" alignBlock="center" shouldWrap>
+          <Stack space="space.050">
+            <Heading size="xxlarge" as="div">
+              {`${r.readiness}%`}
+            </Heading>
+            <Text size="small" color="color.text.subtle">
+              Release readiness
+            </Text>
+          </Stack>
+          <Box xcss={heroText}>
+            <Stack space="space.100">
+              <Heading size="medium" as="h2">
+                {verdict.title}
+              </Heading>
+              <Text>{verdict.detail}</Text>
+              <ProgressBar value={r.readiness / 100} appearance={verdict.tone === 'ready' ? 'success' : 'default'} ariaLabel={`Release readiness: ${r.readiness}% of checks have evidence`} />
+            </Stack>
+          </Box>
+        </Inline>
+      </Box>
       <Inline space="space.200" shouldWrap>
         <Tile value={`${r.readiness}%`} label="Evidence coverage" hint={`${r.instances.pass + r.instances.fail + r.instances.na} of ${r.instances.applicable} checks recorded`} />
         <Tile value={`${r.uiStories}`} label="Work items change UI" hint={`of ${r.stories} in scope (${r.notUiStories} without UI impact)`} />
@@ -368,6 +409,7 @@ const App = () => {
     </Stack>
   ) : null;
 
+  const changeSummary = data && data.changes.length > 0 ? summarizeChanges(data.changes) : null;
   const acr = r ? (
     <Stack space="space.300">
       <SectionMessage appearance="information" title="A draft for your accessibility specialist">
@@ -393,16 +435,27 @@ const App = () => {
           </Text>
         )}
       </Inline>
-      {data && data.changes.length > 0 && (
-        <SectionMessage appearance="warning" title={`${data.changes.length} criteria changed since the last report`}>
+      {changeSummary && data && (
+        <SectionMessage
+          appearance={changeSummary.regressed ? 'warning' : 'success'}
+          title={`Since the last report: ${[
+            changeSummary.improved && `${changeSummary.improved} improved`,
+            changeSummary.regressed && `${changeSummary.regressed} regressed`,
+            changeSummary.changed && `${changeSummary.changed} changed`,
+          ]
+            .filter(Boolean)
+            .join(' · ')}`}
+        >
           <List type="unordered">
-            {data.changes.map((c) => (
-              <ListItem key={c.id}>
-                <Text>
-                  {c.id} {c.name}: {c.from} → {c.to}
-                </Text>
-              </ListItem>
-            ))}
+            {[...data.changes]
+              .sort((a, b) => ['regressed', 'improved', 'changed'].indexOf(changeKind(a)) - ['regressed', 'improved', 'changed'].indexOf(changeKind(b)))
+              .map((c) => (
+                <ListItem key={c.id}>
+                  <Text>
+                    <Strong>{`${CHANGE_LABEL[changeKind(c)]}:`}</Strong> {c.id} {c.name}, {c.from} → {c.to}
+                  </Text>
+                </ListItem>
+              ))}
           </List>
         </SectionMessage>
       )}
