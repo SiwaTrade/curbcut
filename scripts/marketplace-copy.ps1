@@ -99,7 +99,7 @@ Write-Host '==> Menyalin kode ke folder salinan (pertama kali bisa 1-3 menit) ..
 $roboArgs = @($Source, $Target, '/E',
     '/XD', (Join-Path $Source 'logs'), (Join-Path $Source '.git'), (Join-Path $Source 'docs'),
     '/XF', $sourceManifest, (Join-Path $Source 'marketplace-windows.cmd'),
-    '/R:2', '/W:2', '/NFL', '/NDL', '/NJH', '/NJS', '/NP')
+    '/MT:16', '/R:2', '/W:2', '/NFL', '/NDL', '/NJH', '/NJS', '/NP')
 & robocopy.exe @roboArgs | Out-Null
 $rc = $LASTEXITCODE
 if ($rc -ge 8) { Stop-Copy ('Gagal menyalin file (robocopy kode ' + $rc + ').') }
