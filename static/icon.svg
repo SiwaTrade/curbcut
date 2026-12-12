@@ -1,6 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="CurbCut">
-  <rect width="64" height="64" rx="14" fill="#0B4F6C"/>
-  <path d="M10 44h14l16-14h14v20H10z" fill="#FFFFFF"/>
-  <path d="M10 44h14l16-14h14" fill="none" stroke="#7BD389" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
-  <circle cx="44" cy="17" r="5" fill="#7BD389"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="CurbCut">
+  <defs>
+    <linearGradient id="curbcut-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0B2A45"/>
+      <stop offset="1" stop-color="#0F6A8A"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#curbcut-bg)"/>
+  <path d="M340.8 154.9 A132 132 0 1 0 340.8 357.1" fill="none" stroke="#FFFFFF" stroke-width="62" stroke-linecap="round"/>
+  <path d="M196 262 L238 304 L376 206" fill="none" stroke="#4ADE80" stroke-width="52" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

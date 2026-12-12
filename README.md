@@ -1,10 +1,12 @@
+<img src="static/icon.svg" alt="" width="72" height="72" align="right">
+
 # CurbCut: accessibility from story to conformance report
 
 **A Forge app for Jira with a Rovo agent.** CurbCut puts WCAG 2.2 accessibility knowledge in front of product teams at the moment they write, build and test a story, then turns the evidence they record into a release-level Accessibility Conformance Report (ACR) draft.
 
 > The *curb cut effect*: sidewalk ramps were built for wheelchair users, and then everyone used them. Accessible software works the same way.
 
-Built for **Atlassian Codegeist 2026**, category **Apps for Software Teams**. Runs entirely on Atlassian (Forge UI Kit, Forge functions, Jira entity properties, Forge KVS, Rovo). No external services, no data egress.
+Powered by **SiwaTrade**. Built for **Atlassian Codegeist 2026**, category **Apps for Software Teams**. Runs entirely on Atlassian (Forge UI Kit, Forge functions, Jira entity properties, Forge KVS, Rovo). No external services, no data egress.
 
 ---
 
@@ -116,4 +118,4 @@ scripts/marketplace-copy.ps1  Registers and deploys the Marketplace copy (run vi
 
 ## License
 
-MIT. WCAG is a W3C Recommendation; criterion names and numbers follow it, and all guidance text is CurbCut's own.
+MIT. CurbCut is powered by SiwaTrade. WCAG is a W3C Recommendation; criterion names and numbers follow it, and all guidance text is CurbCut's own.

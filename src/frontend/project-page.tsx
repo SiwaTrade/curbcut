@@ -545,6 +545,9 @@ const App = () => {
           <Box xcss={xcss({ paddingBlock: 'space.200', maxWidth: '760px' })}>{about}</Box>
         </TabPanel>
       </Tabs>
+      <Text size="small" color="color.text.subtlest" align="center">
+        CurbCut · Powered by SiwaTrade
+      </Text>
       <ModalTransition>
         {markdown !== null && (
           <Modal onClose={() => setMarkdown(null)} width="x-large">
