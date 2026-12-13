@@ -102,10 +102,15 @@ No Atlassian account is needed. From a fresh clone:
 npm ci
 npm test                    # 12 unit tests
 npm run harness             # 19 end-to-end scenarios against an in-memory Jira
-npx tsx scripts/audit.ts    # detection audit on 38 unseen stories: prints "37/38 as expected"
+npx tsx scripts/audit.ts    # first detection audit, 38 stories: prints "37/38 as expected"
+npx tsx scripts/holdout.ts  # locked-rules holdout, 42 stories: prints "33/42" fully as expected
 ```
 
-The one audit miss is listed on purpose: "Feature flag for the new header" never mentions UI, so it is treated as back-end work. In the app, **This work item changes the UI** on the panel corrects it.
+**How to read these numbers.**
+
+- `scripts/audit.ts` was our first audit. It scored 37/38 on its first run, and the same score with the rules as they were before that commit. The run also exposed over-triggering (for example "sortable" adding drag-and-drop checks), which we fixed in the same commit. It checks UI detection and expected patterns only, not extra checks. Its one miss, "Feature flag for the new header", never mentions UI.
+- `scripts/holdout.ts` is the stricter test. Its 42 stories were committed (922baad) before it was ever run, with the rules unchanged, and it also counts over-triggering. Run 1 is published as-is in `scripts/holdout-results.txt`: UI impact correct 39/42, required patterns 24/31, 2 over-triggers, 33/42 stories fully as expected. The stories were written by the same AI assistant that helped build the engine, so they are independent of the rules, not of the author.
+- Known weak spots from the holdout: stories that describe UI only through actions ("enter an amount and confirm", "log the user out after 15 minutes"), a back-end story that mentions a dashboard, and the word "date" adding date picker checks when nothing is picked. On the panel, **This work item changes the UI** and **Not relevant** correct these per work item.
 
 VPAT® is a registered service mark of the Information Technology Industry Council (ITI). CurbCut is not affiliated with or endorsed by ITI.
 
