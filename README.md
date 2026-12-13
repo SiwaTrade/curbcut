@@ -103,14 +103,21 @@ npm ci
 npm test                    # 12 unit tests
 npm run harness             # 19 end-to-end scenarios against an in-memory Jira
 npx tsx scripts/audit.ts    # first detection audit, 38 stories: prints "37/38 as expected"
-npx tsx scripts/holdout.ts  # locked-rules holdout, 42 stories: prints "33/42" fully as expected
+npx tsx scripts/holdout2.ts # locked-rules holdout 2, 45 stories: prints "37/45" fully as expected
+npx tsx scripts/holdout.ts  # holdout 1, now seen and fixed: prints "42/42", which is not evidence
 ```
 
-**How to read these numbers.**
+**How to read these numbers.** Every holdout follows the same order, visible in the git history: the stories are committed first, the rules stay unchanged, then the first run is published as-is.
 
-- `scripts/audit.ts` was our first audit. It scored 37/38 on its first run, and the same score with the rules as they were before that commit. The run also exposed over-triggering (for example "sortable" adding drag-and-drop checks), which we fixed in the same commit. It checks UI detection and expected patterns only, not extra checks. Its one miss, "Feature flag for the new header", never mentions UI.
-- `scripts/holdout.ts` is the stricter test. Its 42 stories were committed (922baad) before it was ever run, with the rules unchanged, and it also counts over-triggering. Run 1 is published as-is in `scripts/holdout-results.txt`: UI impact correct 39/42, required patterns 24/31, 2 over-triggers, 33/42 stories fully as expected. The stories were written by the same AI assistant that helped build the engine, so they are independent of the rules, not of the author.
-- Known weak spots from the holdout: stories that describe UI only through actions ("enter an amount and confirm", "log the user out after 15 minutes"), a back-end story that mentions a dashboard, and the word "date" adding date picker checks when nothing is picked. On the panel, **This work item changes the UI** and **Not relevant** correct these per work item.
+| Test | Stories | UI impact correct | Required patterns found | Over-triggers | Fully as expected |
+| --- | --- | --- | --- | --- | --- |
+| Holdout 1, run 1 (`holdout-results.txt`, stories in 922baad) | 42 | 39 | 24/31 | 2 | 33 (79%) |
+| Holdout 2, run 1 after fixes (`holdout2-results.txt`, stories in a7d35d5, rules a7e7f31) | 45 | 41 | 28/34 | 3 | 37 (82%) |
+
+- Between the two holdouts we fixed what holdout 1 exposed (a7e7f31): UI described only through actions ("enter an amount and confirm", "log the user out after 15 minutes"), a back-end story that mentions a dashboard, and "date" alone adding date picker checks. Holdout 1 now passes 42/42, but it has been seen, so only holdout 2 counts. The sample stories keep exactly the same checks.
+- Weak spots holdout 2 shows: a strong UI keyword still beats back-end context ("image thumbnails" on a CDN, "password reset tokens", a "PDF report job"), and some UI is missed when described in unusual words (rating stars, "@" mentions, ticking rows). On the panel, **This work item changes the UI** and **Not relevant** correct these per work item.
+- `scripts/audit.ts` was our first, easier audit: 37/38 on its first run (the same with the rules before that commit). It checks UI detection and expected patterns only, not extra checks.
+- All stories were written by the same AI assistant that helped build the engine, so they are independent of the rules, not of the author.
 
 VPAT® is a registered service mark of the Information Technology Industry Council (ITI). CurbCut is not affiliated with or endorsed by ITI.
 
