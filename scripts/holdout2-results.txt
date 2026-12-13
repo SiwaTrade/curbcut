@@ -1,0 +1,56 @@
+# Holdout run 2, 2026-12-13 UTC
+# Stories committed in a7d35d5 before this run; rules in src/core unchanged since a7e7f31.
+# Command: npx tsx scripts/holdout2.ts
+
+MISS ui=true(!) checks=10 [auth] over-trigger:auth :: Purge expired password reset tokens
+MISS ui=true(!) checks=8 [image] over-trigger:image :: Move image thumbnails to a CDN
+OK   ui=false checks=0 [] :: Add retry to the payment provider client
+OK   ui=false checks=0 [] :: Log search queries for analytics
+MISS ui=true(!) checks=8 [document] over-trigger:document :: Speed up the report generation job
+OK   ui=false checks=0 [] :: Rename the notifications table
+OK   ui=false checks=0 [] :: Upgrade React to 19
+OK   ui=false checks=0 [] :: Sinkronisasi stok dari gudang
+OK   ui=false checks=0 [] :: Reduce p95 latency of the map tiles service
+OK   ui=false checks=0 [] :: Webhook signature verification
+OK   ui=true checks=12 [page] :: Choose a seat on the flight
+OK   ui=true checks=9 [toggle,auth] :: Add a "Remember me" checkbox to sign in
+OK   ui=true checks=9 [transaction] :: Split payment between two cards
+MISS ui=true checks=5 [] missing:transaction,datepicker :: Recurring transfer setup
+OK   ui=true checks=19 [form,transaction,page] :: Edit shipping address inline
+OK   ui=true checks=5 [] :: Show estimated reading time on articles
+OK   ui=true checks=5 [] :: Due date badge on tasks
+OK   ui=true checks=12 [datepicker,results] :: Filter transactions by date range
+OK   ui=true checks=13 [button,media] :: Video call: mute and camera buttons
+OK   ui=true checks=9 [media,page] :: Podcast player
+OK   ui=true checks=11 [modal,image,page] :: Lightbox for product photos
+OK   ui=true checks=9 [navigation,button,page] :: Collapse the sidebar
+OK   ui=true checks=10 [navigation,disclosure,transaction,responsive,results] :: Bottom navigation bar in the mobile app
+OK   ui=true checks=7 [timeout] :: Countdown before the auction closes
+OK   ui=true checks=8 [modal,timeout] :: Session about to expire dialog
+OK   ui=true checks=8 [content] :: Rich text editor for comments
+MISS ui=true checks=5 [] missing:combobox :: Mention teammates with @
+MISS ui=false(!) checks=0 [] missing:form :: Rating stars on reviews
+OK   ui=true checks=8 [results,page,content] :: Error page for 404
+OK   ui=true checks=15 [image,page,button] :: Empty state for the projects list
+OK   ui=true checks=9 [visual] :: High contrast theme
+OK   ui=true checks=19 [page,responsive,content,help] :: Zoom support for the reader view
+OK   ui=true checks=12 [form,device-motion,chart,responsive] :: Shake to report a bug
+OK   ui=true checks=8 [results] :: Infinite scroll on the activity feed
+MISS ui=true checks=7 [combobox] missing:toggle :: Multi-select for bulk actions
+OK   ui=true checks=7 [map,page] :: Tampilkan peta lokasi toko
+OK   ui=true checks=9 [button,image,upload] :: Tombol unggah KTP
+OK   ui=true checks=8 [status] :: Notifikasi saat pesanan dikirim
+MISS ui=true checks=14 [page,combobox] missing:language :: Scenario: change language
+OK   ui=true checks=10 [modal,results,page] :: Bug: focus lost after closing the filter panel
+OK   ui=true checks=14 [form,chart] :: Admin chart of daily signups
+OK   ui=true checks=6 [tooltip,button] :: Tooltip on disabled buttons
+OK   ui=true checks=9 [transaction] :: Cancel subscription flow
+OK   ui=true checks=14 [page,combobox,results] :: Sort products by date added
+OK   ui=true checks=17 [page,auth] :: Display last login date
+
+Stories: 45
+UI impact detected correctly: 41/45
+Required patterns found: 28/34
+Over-triggered patterns (listed as must-not-appear): 3
+Stories fully as expected: 37/45
+Average checks per UI story: 9.9
