@@ -1,0 +1,53 @@
+# Holdout run 1, 2026-12-13 UTC
+# Stories committed in 922baad before this run; rules in src/core unchanged since f9cd42c.
+# Command: npx tsx scripts/holdout.ts
+
+OK   ui=false checks=0 [] :: Rotate session cookie signing key
+OK   ui=false checks=0 [] :: Upgrade Helm chart for the payments service
+OK   ui=false checks=0 [] :: Add index to orders table
+OK   ui=false checks=0 [] :: Map-reduce job for nightly analytics
+OK   ui=false checks=0 [] :: Retry failed webhooks with exponential backoff
+OK   ui=false checks=0 [] :: Terraform: move S3 buckets to the new AWS account
+MISS ui=true(!) checks=9 [chart] :: Fix N+1 query on the dashboard endpoint
+OK   ui=false checks=0 [] :: Unit tests for the tax calculator
+OK   ui=false checks=0 [] :: Backup database harian
+MISS ui=true checks=5 [] missing:datepicker :: Patient portal: book an appointment slot
+MISS ui=false(!) checks=0 [] missing:form,transaction :: Transfer money between own accounts
+OK   ui=true checks=8 [document,page] :: Account statement download
+OK   ui=true checks=12 [modal,transaction] :: Confirm account deletion
+MISS ui=true checks=10 [auth] missing:form :: Password strength meter
+OK   ui=true checks=9 [drag,responsive] :: Mobile: swipe to archive email
+OK   ui=true checks=18 [page,status,toggle] :: Notification preferences
+MISS ui=true checks=9 [media] missing:live :: Live captions for webinars
+OK   ui=true checks=6 [disclosure,page] :: Accordion FAQ on the pricing page
+OK   ui=true checks=9 [navigation,page] :: Breadcrumbs on category pages
+OK   ui=true checks=8 [results] :: Search: filter by price range
+OK   ui=true checks=6 [tooltip,button] :: Tooltip explaining APR
+OK   ui=true checks=8 [upload] :: Bulk import users from CSV
+OK   ui=true checks=10 [auth,page] :: Sign in with a passkey
+MISS ui=false(!) checks=0 [] missing:timeout :: Auto log out after 15 minutes
+OK   ui=true checks=9 [multistep,button] :: Wizard for creating a new project
+OK   ui=true checks=9 [visual,toggle] :: Switch to the new brand palette
+MISS ui=true checks=9 [chart] missing:responsive :: Make the analytics dashboard work on phones
+OK   ui=true checks=12 [form,shortcuts] :: Keyboard shortcut to create an issue
+OK   ui=true checks=8 [language,navigation,page] :: Add Bahasa Indonesia translation
+OK   ui=true checks=8 [help] :: Embed support chat
+OK   ui=true checks=7 [sticky,image,combobox,status] :: Cookie consent banner
+OK   ui=true checks=8 [image,page] :: Image gallery on listing pages
+OK   ui=true checks=8 [status,content] :: Skeleton loading states
+OK   ui=true checks=10 [auth] :: Product tour for new users
+OK   ui=true checks=9 [chart] :: Laporan penjualan: grafik per bulan
+OK   ui=true checks=13 [form,validation] :: Formulir pendaftaran peserta
+OK   ui=true checks=18 [transaction,page,results] :: Scenario: filter orders by status
+OK   ui=true checks=8 [modal,button] :: Bug: close button on promo popup not reachable
+OK   ui=true checks=7 [table] :: Plan comparison table
+OK   ui=true checks=10 [status,upload] :: Progress bar during file upload
+MISS ui=true checks=21 [transaction,page,datepicker,results] over-trigger:datepicker :: Order history: sort by date
+MISS ui=true checks=19 [transaction,page,datepicker] over-trigger:datepicker :: Show the delivery date on the order confirmation
+
+Stories: 42
+UI impact detected correctly: 39/42
+Required patterns found: 24/31
+Over-triggered patterns (listed as must-not-appear): 2
+Stories fully as expected: 33/42
+Average checks per UI story: 10.0
