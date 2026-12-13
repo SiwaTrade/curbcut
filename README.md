@@ -94,6 +94,21 @@ On Windows, double-click `setup-windows.cmd` instead: it installs Node.js 24 LTS
 
 `npm run harness` runs the real UI Kit frontends and the real resolvers and Rovo actions against an in-memory Jira, emulating the Forge bridge, so most regressions are caught before deploying.
 
+### Reproduce the results
+
+No Atlassian account is needed. From a fresh clone:
+
+```bash
+npm ci
+npm test                    # 12 unit tests
+npm run harness             # 19 end-to-end scenarios against an in-memory Jira
+npx tsx scripts/audit.ts    # detection audit on 38 unseen stories: prints "37/38 as expected"
+```
+
+The one audit miss is listed on purpose: "Feature flag for the new header" never mentions UI, so it is treated as back-end work. In the app, **This work item changes the UI** on the panel corrects it.
+
+VPAT® is a registered service mark of the Information Technology Industry Council (ITI). CurbCut is not affiliated with or endorsed by ITI.
+
 ### Project layout
 
 ```

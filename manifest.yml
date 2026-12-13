@@ -175,7 +175,7 @@ modules:
       function: draft-acr-fn
       actionVerb: CREATE
       description: >
-        Create a Jira work item holding a draft Accessibility Conformance Report (VPAT 2.5 structure, WCAG 2.2 A and AA) for a release, built from recorded evidence. Only use when the user asks for the report.
+        Create a Jira work item holding a draft Accessibility Conformance Report (based on the VPAT® 2.5 INT structure, WCAG 2.2 A and AA) for a release, built from recorded evidence. Only use when the user asks for the report.
       inputs:
         projectKey:
           title: Space key
