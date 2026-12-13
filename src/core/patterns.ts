@@ -30,7 +30,7 @@ export const PATTERNS: Pattern[] = [
     id: 'form',
     label: 'Form or input fields',
     strong: ['form', 'forms', 'input field', 'text field', 'textbox', 'text box', 'textarea', 'sign up', 'signup', 'sign-up', 'registration form', 'profile settings', 'contact form', 'survey', 'questionnaire', 'formulir', 'isian', 'kolom input'],
-    weak: ['field', 'fields', 'input', 'inputs', 'address', 'register', 'registration', 'alamat', 'pendaftaran'],
+    weak: ['field', 'fields', 'input', 'inputs', 'address', 'register', 'registration', 'enter a', 'enter an', 'enter the', 'enter their', 'enter your', 'types a', 'type in', 'fill in', 'fill out', 'alamat', 'pendaftaran'],
     criteria: [
       { id: '3.3.2', ac: 'Every field has a persistent visible label (not placeholder-only); required fields and expected formats are stated in text.' },
       { id: '1.3.1', ac: 'Labels are programmatically associated with their inputs, and related controls are grouped (fieldset and legend, or role="group" with a name).' },
@@ -54,7 +54,7 @@ export const PATTERNS: Pattern[] = [
   {
     id: 'transaction',
     label: 'Payment, order or legal commitment',
-    strong: ['checkout flow', 'checkout form', 'payment form', 'payment details form', 'payment screen', 'payment method selector', 'place order', 'place an order', 'confirm order', 'order confirmation step', 'booking form', 'booking flow', 'delete account', 'close account', 'terms and conditions', 'accept terms', 'e-signature', 'beli sekarang', 'halaman pembayaran'],
+    strong: ['checkout flow', 'checkout form', 'payment form', 'payment details form', 'payment screen', 'payment method selector', 'place order', 'place an order', 'confirm order', 'order confirmation step', 'booking form', 'booking flow', 'delete account', 'close account', 'terms and conditions', 'accept terms', 'e-signature', 'transfer money', 'send money', 'money transfer', 'fund transfer', 'top up', 'top-up', 'enter an amount', 'enter the amount', 'beli sekarang', 'halaman pembayaran'],
     weak: ['payment', 'payments', 'payment page', 'checkout', 'checkout page', 'order summary', 'purchase', 'order', 'orders', 'billing', 'invoice', 'refund', 'cart', 'booking', 'reservation', 'subscription', 'bank transfer', 'pembayaran', 'pemesanan', 'keranjang', 'transaksi'],
     criteria: [
       { id: '3.3.4', ac: 'Before the final submission, users can review and correct what they entered, confirm it explicitly, or undo it afterwards.' },
@@ -103,7 +103,7 @@ export const PATTERNS: Pattern[] = [
   {
     id: 'live',
     label: 'Live stream',
-    strong: ['live stream', 'livestream', 'live video', 'live broadcast', 'live event', 'siaran langsung'],
+    strong: ['live stream', 'livestream', 'live video', 'live broadcast', 'live event', 'live session', 'live captions', 'live webinar', 'siaran langsung'],
     criteria: [
       { id: '1.2.4', ac: 'Live video with audio provides real-time captions.' },
     ],
@@ -186,8 +186,8 @@ export const PATTERNS: Pattern[] = [
   {
     id: 'datepicker',
     label: 'Date or time picker',
-    strong: ['date picker', 'datepicker', 'date-picker', 'date selector', 'date range picker', 'time picker', 'timepicker', 'time slot picker', 'booking calendar', 'calendar widget', 'calendar view', 'pilih tanggal', 'pemilih tanggal'],
-    weak: ['calendar', 'date', 'dates', 'date range', 'time slot', 'kalender', 'tanggal'],
+    strong: ['date picker', 'datepicker', 'date-picker', 'date selector', 'date range picker', 'time picker', 'timepicker', 'time slot picker', 'booking calendar', 'calendar widget', 'calendar view', 'pick a date', 'choose a date', 'select a date', 'pick a time', 'choose a time', 'appointment slot', 'pilih tanggal', 'pemilih tanggal'],
+    weak: ['calendar', 'date range', 'time slot', 'slot', 'slots', 'appointment', 'appointments', 'kalender'],
     criteria: [
       { id: '2.1.1', ac: 'Users can type the date directly into the field, and the calendar grid supports arrow-key navigation, Enter to select and Esc to close.' },
       { id: '4.1.2', ac: 'The calendar exposes the month, the selected date and unavailable dates to screen readers.' },
@@ -247,8 +247,8 @@ export const PATTERNS: Pattern[] = [
   {
     id: 'timeout',
     label: 'Time limit or session timeout',
-    strong: ['session timeout warning', 'timeout warning', 'session expiry', 'session expires', 'session expired', 'time limit', 'countdown', 'auto logout', 'auto-logout', 'automatic logout', 'logged out after', 'hold expires', 'waktu habis', 'batas waktu', 'hitung mundur'],
-    weak: ['timeout', 'time-out', 'time out', 'session timeout', 'timer', 'expire', 'expires', 'expiry'],
+    strong: ['session timeout warning', 'timeout warning', 'session expiry', 'session expires', 'session expired', 'time limit', 'countdown', 'auto logout', 'auto-logout', 'automatic logout', 'logged out after', 'auto log out', 'log the user out', 'logs the user out', 'log users out', 'hold expires', 'waktu habis', 'batas waktu', 'hitung mundur'],
+    weak: ['timeout', 'time-out', 'time out', 'session timeout', 'timer', 'expire', 'expires', 'expiry', 'inactivity', 'idle'],
     criteria: [
       { id: '2.2.1', ac: 'Users are warned before a time limit expires (at least 20 seconds ahead) and can extend it with a simple action, unless the limit is essential.' },
       { id: '4.1.3', ac: 'The timeout warning is announced to screen readers.' },
@@ -284,8 +284,8 @@ export const PATTERNS: Pattern[] = [
   {
     id: 'responsive',
     label: 'Responsive or mobile layout',
-    strong: ['responsive', 'mobile layout', 'mobile view', 'mobile web', 'small screen', 'breakpoint', 'breakpoints', 'portrait', 'landscape', 'orientation', 'tablet layout', 'tampilan mobile', 'tampilan seluler'],
-    weak: ['mobile', 'tablet', 'zoom', 'viewport', 'seluler'],
+    strong: ['responsive', 'mobile layout', 'mobile view', 'mobile web', 'small screen', 'breakpoint', 'breakpoints', 'portrait', 'landscape', 'orientation', 'tablet layout', 'on phones', 'on small screens', 'stack vertically', 'tampilan mobile', 'tampilan seluler'],
+    weak: ['mobile', 'tablet', 'zoom', 'viewport', 'phone', 'phones', 'smartphone', 'seluler'],
     criteria: [
       { id: '1.4.10', ac: 'Content reflows at 320px width without two-direction scrolling.' },
       { id: '1.3.4', ac: 'The feature works in both portrait and landscape orientation.' },
@@ -434,7 +434,7 @@ export const PATTERNS_BY_ID: Record<string, Pattern> = Object.fromEntries(PATTER
 export const UI_CUES: string[] = [
   'ui', 'ux', 'user interface', 'frontend', 'front-end', 'front end', 'layout', 'component', 'components', 'widget',
   'web app', 'website', 'web page', 'webpage', 'mobile app', 'app screen', 'click', 'tap', 'display', 'displays',
-  'shown', 'show', 'shows', 'visible', 'render', 'renders', 'user can', 'users can', 'customer can', 'customers can',
+  'shown', 'show', 'shows', 'visible', 'render', 'renders', 'choose', 'chooses', 'select', 'selects', 'swipe', 'swipes', 'enter', 'enters', 'user can', 'users can', 'customer can', 'customers can',
   'as a user', 'as a customer', 'as a shopper', 'as an admin', 'tampilan', 'antarmuka', 'pengguna dapat', 'sebagai pengguna',
 ];
 

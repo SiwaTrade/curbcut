@@ -117,7 +117,9 @@ export function detect(text: string, override?: 'ui' | 'not-ui'): Detection {
   const uiCues = findTerms(haystack, tokens, UI_CUES, 3);
   const backendCues = findTerms(haystack, tokens, BACKEND_CUES, 3);
   const saysNoUi = NO_UI_PHRASES.some((r) => r.test(haystack));
-  const weakAllowed = uiCues.length > 0 || backendCues.length === 0;
+  // Weak signals count when nothing says back-end, or when UI cues outnumber back-end cues:
+  // "one query per widget on the /api/dashboard endpoint" is back-end work.
+  const weakAllowed = backendCues.length === 0 || uiCues.length > backendCues.length;
   const active = [...strong, ...(weakAllowed ? weak : [])];
   const labels = (list: MatchedPattern[]) => list.slice(0, 3).map((m) => m.label.toLowerCase()).join(', ');
 
