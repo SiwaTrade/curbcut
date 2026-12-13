@@ -124,7 +124,7 @@ export const PATTERNS: Pattern[] = [
     id: 'table',
     label: 'Data table or grid',
     strong: ['data table', 'data grid', 'datagrid', 'spreadsheet view', 'comparison table', 'pricing table', 'sortable table', 'sortable column', 'table view', 'tabel data'],
-    weak: ['table', 'tables', 'grid', 'columns', 'tabel', 'kolom'],
+    weak: ['table', 'tables', 'grid', 'columns', 'tabel'],
     criteria: [
       { id: '1.3.1', ac: 'Data tables use real header cells (th with scope) and a caption or accessible name; layout is not faked with generic divs.' },
       { id: '4.1.2', ac: 'Sortable column headers are buttons that expose the current sort (aria-sort).' },
@@ -162,7 +162,7 @@ export const PATTERNS: Pattern[] = [
     id: 'page',
     label: 'New page or screen',
     strong: ['new page', 'new screen', 'new view', 'onboarding screen', 'empty state', 'halaman baru', 'layar baru'],
-    weak: ['page', 'pages', 'screen', 'screens', 'view', 'route', 'landing page', 'home page', 'homepage', 'settings page', 'profile page', 'halaman', 'halaman utama', 'layar'],
+    weak: ['page', 'pages', 'screen', 'screens', 'view', 'route', 'header', 'footer', 'sidebar', 'layout', 'landing page', 'home page', 'homepage', 'settings page', 'profile page', 'halaman', 'halaman utama', 'layar'],
     criteria: [
       { id: '2.4.2', ac: 'The page or view has a unique, descriptive title, updated on single-page-app route changes.' },
       { id: '1.3.1', ac: 'The page has one h1, a logical heading hierarchy, and landmark regions.' },
@@ -258,7 +258,7 @@ export const PATTERNS: Pattern[] = [
   {
     id: 'drag',
     label: 'Drag and drop or gestures',
-    strong: ['drag and drop', 'drag-and-drop', 'drag & drop', 'drag to reorder', 'reorder', 're-order', 'sortable', 'swipe', 'swipe to delete', 'pinch', 'pinch to zoom', 'range slider', 'slider control', 'resize handle', 'kanban', 'signature pad', 'seret', 'geser'],
+    strong: ['drag and drop', 'drag-and-drop', 'drag & drop', 'drag to reorder', 'reorder', 're-order', 'sortable list', 'drag handle', 'swipe', 'swipe to delete', 'pinch', 'pinch to zoom', 'range slider', 'slider control', 'resize handle', 'kanban', 'signature pad', 'seret', 'geser'],
     weak: ['drag', 'dragging', 'slider', 'gesture', 'gestures'],
     criteria: [
       { id: '2.5.7', ac: 'Every drag interaction has a single-pointer alternative, such as "Move up" and "Move down" buttons or a move menu.' },
