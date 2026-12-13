@@ -221,7 +221,11 @@ async function main() {
   await click('Add acceptance criteria to description');
   const desc2 = JSON.stringify(jira.issues.get(datePicker.key)!.fields.description);
   assert.equal((desc2.match(/Accessibility acceptance criteria \(WCAG/g) ?? []).length, 1, 'section not duplicated');
-  step('acceptance criteria are added to the description once, and refreshed on re-run');
+  const checksBefore = (textOf(tree).match(/Checks for this work item \((\d+)\)/) ?? [])[1];
+  await mount('issue-panel.cjs', issueCtx(datePicker.key));
+  await waitFor(() => textOf(tree).includes('Checks for this work item'), 'panel after reload');
+  assert.equal((textOf(tree).match(/Checks for this work item \((\d+)\)/) ?? [])[1], checksBefore, 'the added section does not change which checks apply');
+  step('acceptance criteria are added to the description once, refreshed on re-run, and never change the detected checks');
 
   // dismiss and re-add a criterion
   await click('Not relevant', cardFor('2.5.8'));

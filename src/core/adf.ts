@@ -109,6 +109,22 @@ export const table = (header: string[], rows: (string | AdfNode | AdfNode[])[][]
 
 export const doc = (...content: AdfNode[]): AdfDoc => ({ type: 'doc', version: 1, content: content.length ? content : [paragraph(' ')] });
 
+// Remove a section added by CurbCut, so its own words never feed back into detection.
+export function removeSection(existing: unknown, marker: string): unknown {
+  const d = existing as AdfDoc | null | undefined;
+  if (!d || typeof d !== 'object' || !Array.isArray(d.content)) return existing;
+  const start = d.content.findIndex((n) => n.type === 'heading' && adfToText(n).startsWith(marker));
+  if (start === -1) return existing;
+  const level = Number((d.content[start].attrs as any)?.level ?? 3);
+  let end = start + 1;
+  while (end < d.content.length) {
+    const n = d.content[end];
+    if (n.type === 'heading' && Number((n.attrs as any)?.level ?? 6) <= level) break;
+    end++;
+  }
+  return { ...d, content: [...d.content.slice(0, start), ...d.content.slice(end)] };
+}
+
 // Replace (or append) a section that starts with a heading whose text starts with
 // `marker`. The section ends at the next heading of the same or higher level.
 export function upsertSection(existing: AdfDoc | null | undefined, marker: string, section: AdfNode[]): AdfDoc {

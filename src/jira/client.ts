@@ -1,5 +1,6 @@
 import api, { route } from '@forge/api';
-import { adfToText, AdfDoc } from '../core/adf';
+import { adfToText, AdfDoc, removeSection } from '../core/adf';
+import { AC_MARKER } from '../core/acceptance';
 import { StoredState, StoryInput } from '../core/types';
 
 // Thin wrapper over the Jira REST API. Every call runs as the current user, so
@@ -77,7 +78,8 @@ const toRecord = (i: RawIssue, state: StoredState | null): IssueRecord => ({
   id: i.id,
   key: i.key,
   summary: i.fields.summary ?? '',
-  description: adfToText(i.fields.description ?? null),
+  // CurbCut's own acceptance-criteria section is left out: its wording would trigger more patterns.
+  description: adfToText(removeSection(i.fields.description ?? null, AC_MARKER)),
   descriptionAdf: (i.fields.description as AdfDoc) ?? null,
   labels: i.fields.labels ?? [],
   components: (i.fields.components ?? []).map((c) => c.name),
